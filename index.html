@@ -1,1 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d18">
+<title>AI Video Studio PRO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+ --bg:#090d18;--panel:#111a2b;--panel2:#172238;--line:#263653;
+ --text:#edf4ff;--muted:#91a2bd;--cyan:#55d9f5;--blue:#6c7cff;
+ --pink:#d77bff;--green:#5ee0ad;--danger:#ff7d91;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% -10%,#17294a 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1440px;margin:auto;padding:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 4px 22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--cyan));font-size:23px;box-shadow:0 8px 30px #4f8cff44}
+.brand h1{font-size:19px;line-height:1.1;margin:0;letter-spacing:.5px}
+.brand small{color:var(--muted)}
+.top-actions{display:flex;gap:9px;align-items:center}
+.pill{border:1px solid var(--line);background:#101a2b;color:#c5d4eb;border-radius:30px;padding:8px 12px;font-size:12px}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:18px}
+.sidebar,.panel{background:#101827eF;border:1px solid var(--line);border-radius:18px}
+.sidebar{padding:14px;height:max-content;position:sticky;top:12px}
+.nav-label{font-size:10px;color:#71839f;letter-spacing:1.5px;font-weight:800;padding:10px 11px 7px}
+.nav{display:flex;align-items:center;gap:11px;width:100%;padding:11px;border:0;border-radius:11px;background:transparent;color:#b9c8df;text-align:left;margin:2px 0}
+.nav:hover,.nav.active{background:linear-gradient(90deg,#25395b,#1a2c46);color:white}
+.nav.active{box-shadow:inset 3px 0 var(--cyan)}
+.nav span:first-child{font-size:18px;width:23px;text-align:center}
+.sidebar-note{margin:18px 5px 4px;padding:12px;border-radius:12px;background:#0c1422;border:1px solid #263653;color:var(--muted);font-size:12px}
+main{min-width:0}
+.page{display:none}.page.active{display:block}
+.hero{padding:26px;border-radius:18px;background:linear-gradient(115deg,#1b2e50,#17203a 58%,#30234a);border:1px solid #344b70;position:relative;overflow:hidden;margin-bottom:18px}
+.hero:after{content:"✦";position:absolute;right:35px;top:-30px;font-size:180px;color:#ffffff0a}
+.hero h2{font-size:27px;margin:0 0 8px}.hero p{color:#b4c5df;max-width:650px;margin:0}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.tag{font-size:11px;padding:6px 10px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff1b;color:#d9e8ff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{padding:19px;margin-bottom:16px}
+.panel h3{margin:0 0 5px;font-size:16px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 15px}
+.field{margin:13px 0}
+label{display:block;font-size:12px;color:#b7c8e1;margin-bottom:7px}
+input,textarea,select{width:100%;border:1px solid #30415f;background:#0b1321;color:var(--text);border-radius:10px;padding:11px 12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #55d9f51a}
+textarea{min-height:105px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{border:0;border-radius:10px;padding:11px 15px;background:linear-gradient(100deg,#5475ff,#20b9e7);color:white;font-weight:750;box-shadow:0 6px 20px #477bff26}
+.btn:hover{filter:brightness(1.1)}
+.btn.secondary{background:#22334f;border:1px solid #3a5278;box-shadow:none;color:#dceaff}
+.btn.ghost{background:transparent;border:1px solid #354a6c;box-shadow:none;color:#cbd9ed}
+.btn.danger{background:#482536;border:1px solid #784056;box-shadow:none}
+.btn.small{font-size:12px;padding:7px 10px}
+.btn.full{width:100%}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{padding:15px;border-radius:14px;background:#111c30;border:1px solid var(--line)}
+.stat strong{display:block;font-size:23px;color:var(--cyan)}
+.stat span{font-size:11px;color:var(--muted)}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feature{padding:15px;background:#121e31;border:1px solid var(--line);border-radius:14px}
+.feature .ico{font-size:23px}.feature b{display:block;margin:7px 0 3px}.feature p{font-size:12px;color:var(--muted);margin:0}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#ffd58c;background:#3c301b;border:1px solid #6c542a;border-radius:20px;padding:5px 9px}
+.status.ready{color:#7df0c0;background:#14372e;border-color:#28644e}
+.scene-card,.project-card,.character-card{padding:15px;border-radius:13px;background:#0c1525;border:1px solid #2b3c58;margin:11px 0}
+.scene-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.scene-head b{color:#7cdef7}
+.promptbox{background:#17243a;border:1px solid #2d4263;border-radius:9px;padding:10px;font-size:12px;color:#d4e2f5;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.empty{padding:30px 15px;text-align:center;color:var(--muted);border:1px dashed #344967;border-radius:13px}
+.empty .big{font-size:32px}
+.notice{padding:12px 14px;border-radius:11px;background:#302918;border:1px solid #67532b;color:#f3d99b;font-size:12px;margin:12px 0}
+.success{background:#123126;border-color:#28664e;color:#a4f0d0}
+.library-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.project-card h4{margin:0 0 5px}.project-card p{font-size:12px;color:var(--muted);margin:0 0 10px}
+.character-preview{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#344b80,#743d86);font-size:27px;float:right}
+.footer{padding:20px;text-align:center;color:#667994;font-size:11px}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#020611cc;z-index:10;padding:20px;align-items:center;justify-content:center}
+.modal-backdrop.show{display:flex}
+.modal{max-width:480px;width:100%;background:#121d30;border:1px solid #405577;border-radius:18px;padding:22px}
+.modal h3{margin-top:0}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:static;display:flex;overflow:auto;gap:4px;padding:8px}.nav-label,.sidebar-note{display:none}.nav{white-space:nowrap;width:auto;padding:9px 12px}.nav span:first-child{width:auto}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.app{padding:10px}.topbar{align-items:flex-start}.top-actions .pill{display:none}.hero{padding:20px}.hero h2{font-size:22px}.grid,.feature-grid,.library-list{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:19px}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+ <div class="brand"><div class="logo">✦</div><div><h1>AI VIDEO STUDIO <span style="color:var(--cyan)">PRO</span></h1><small>Твоя творческая студия</small></div></div>
+ <div class="top-actions"><span class="pill" id="telegramState">● Веб-режим</span><button class="btn small secondary" onclick="showPage('settings')">⚙ Настройки</button></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+ <div class="nav-label">СТУДИЯ</div>
+ <button class="nav active" data-page="home" onclick="showPage('home')"><span>⌂</span>Главная</button>
+ <button class="nav" data-page="create" onclick="showPage('create')"><span>✍️</span>Новый проект</button>
+ <button class="nav" data-page="characters" onclick="showPage('characters')"><span>👤</span>Персонажи</button>
+ <button class="nav" data-page="images" onclick="showPage('images')"><span>🖼️</span>Генератор изображений</button>
+ <button class="nav" data-page="storyboard" onclick="showPage('storyboard')"><span>🎞️</span>Раскадровка</button>
+ <button class="nav" data-page="frames" onclick="showPage('frames')"><span>🎬</span>Автокадры</button>
+ <div class="nav-label">МОЁ ТВОРЧЕСТВО</div>
+ <button class="nav" data-page="library" onclick="showPage('library')"><span>📚</span>Мои проекты</button>
+ <button class="nav" data-page="export" onclick="showPage('export')"><span>📦</span>Экспорт</button>
+ <div class="nav-label">СИСТЕМА</div>
+ <button class="nav" data-page="settings" onclick="showPage('settings')"><span>⚙️</span>Настройки</button>
+ <div class="sidebar-note">Ваши проекты сохраняются в памяти этого браузера. Для переноса используйте экспорт резервной копии.</div>
+</aside>
+<main>
+<section class="page active" id="page-home">
+ <div class="hero"><h2>Создавай истории. Оживляй идеи.</h2><p>Планируй мультфильмы, кино и музыкальные клипы: от идеи и персонажей до сцен, промптов и подготовки к монтажу.</p><div class="hero-tags"><span class="tag">🎬 Сценарии</span><span class="tag">👤 Персонажи</span><span class="tag">🖼️ Кадры</span><span class="tag">🎥 Видео</span></div></div>
+ <div class="stats"><div class="stat"><strong id="statProjects">0</strong><span>Сохранено проектов</span></div><div class="stat"><strong id="statChars">0</strong><span>Персонажей</span></div><div class="stat"><strong id="statScenes">0</strong><span>Сцен в проекте</span></div></div>
+ <div class="panel"><h3>Быстрый старт</h3><p class="sub">Создай проект и подготовь раскадровку за несколько шагов.</p><button class="btn" onclick="showPage('create')">＋ Создать новый проект</button></div>
+ <div class="panel"><h3>Инструменты студии</h3><div class="feature-grid">
+ <div class="feature"><div class="ico">📝</div><b>Сценарист</b><p>Разбей идею на сцены и подготовь описание каждой.</p></div>
+ <div class="feature"><div class="ico">👤</div><b>Персонажи</b><p>Создай карточки героев с внешностью и характером.</p></div>
+ <div class="feature"><div class="ico">🖼️</div><b>Кадры и промпты</b><p>Подготовь описания для внешних генераторов изображений.</p></div>
+ <div class="feature"><div class="ico">🎥</div><b>Анимация</b><p>Сформируй инструкции движения для каждой сцены.</p></div>
+ <div class="feature"><div class="ico">🗣️</div><b>Озвучка</b><p>Подготовь текст реплик и дикторский сценарий.</p></div>
+ <div class="feature"><div class="ico">📦</div><b>Экспорт</b><p>Сохрани проект и передай материалы в монтаж.</p></div>
+ </div></div>
+ <div class="notice">Доступно: сценарии, персонажи, кадры (раздел «Автокадры») и сборка видео из кадров в браузере. ИИ-анимация персонажей и синтез речи не подключены.</div>
+</section>
 
+<section class="page" id="page-create">
+ <div class="panel"><h2>✍️ Новый видеопроект</h2><p class="sub">Опиши идею. Студия создаст структуру сцен, которую можно редактировать и сохранить.</p>
+ <div class="field"><label>Название проекта</label><input id="projectTitle" placeholder="Например: Приключения маленького дракона"></div>
+ <div class="row"><div class="field"><label>Формат проекта</label><select id="projectType"><option>3D мультфильм</option><option>Короткометражное кино</option><option>Музыкальный клип</option><option>Рекламный ролик</option><option>Аниме</option><option>Видео для TikTok / Reels</option><option>Обучающее видео</option></select></div><div class="field"><label>Визуальный стиль</label><select id="visualStyle"><option>Кинематографичный 3D</option><option>Фотореализм</option><option>Семейная 3D-анимация</option><option>Аниме</option><option>Фэнтези</option><option>Киберпанк</option><option>Рисованная анимация</option></select></div></div>
+ <div class="field"><label>Идея и сюжет</label><textarea id="projectStory" placeholder="Опиши главного героя, место действия, конфликт и чем должна закончиться история..."></textarea></div>
+ <div class="row"><div class="field"><label>Длительность</label><select id="projectDuration"><option value="30">30 секунд</option><option value="60" selected>1 минута</option><option value="120">2 минуты</option><option value="180">3 минуты</option><option value="300">5 минут</option></select></div><div class="field"><label>Количество сцен</label><select id="projectSceneCount"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>15</option></select></div></div>
+ <div class="row"><div class="field"><label>Соотношение сторон</label><select id="projectRatio"><option>9:16 — вертикальное</option><option>16:9 — широкое</option><option>1:1 — квадратное</option></select></div><div class="field"><label>Язык озвучки</label><select id="projectLanguage"><option>Русский</option><option>Украинский</option><option>Английский</option><option>Без озвучки</option></select></div></div>
+ <div class="actions"><button class="btn" onclick="createProject()">✨ Создать структуру проекта</button><button class="btn secondary" onclick="clearCreateForm()">Очистить</button></div>
+ </div>
+</section>
+
+<section class="page" id="page-characters">
+ <div class="panel"><h2>👤 Персонажи</h2><p class="sub">Создавай постоянные описания героев. Они сохраняются в этой студии и доступны для копирования в промпты.</p>
+ <div class="row"><div class="field"><label>Имя персонажа</label><input id="charName" placeholder="Например: Арчи"></div><div class="field"><label>Роль</label><select id="charRole"><option>Главный герой</option><option>Второстепенный герой</option><option>Антагонист</option><option>Рассказчик</option><option>Питомец</option></select></div></div>
+ <div class="field"><label>Внешность и одежда</label><textarea id="charLook" placeholder="Возраст, рост, лицо, цвет волос, одежда, отличительные детали..."></textarea></div>
+ <div class="field"><label>Характер и манера поведения</label><input id="charPersonality" placeholder="Добрый, смелый, любопытный..."></div>
+ <div class="field"><label>Эталонное изображение персонажа (необязательно)</label><input id="charReferenceFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+ <p class="sub">Лучше загрузить чёткий портрет или изображение в полный рост. Студия уменьшит его для экономии места.</p>
+ <button class="btn" onclick="addCharacter()">＋ Сохранить персонажа</button>
+ </div>
+ <div class="panel"><h3>Мои персонажи</h3><div class="notice success">Как сохранять внешность: добавь эталонное изображение персонажа, затем в генераторе выбери его в поле «Эталонный персонаж». Модель получит изображение как входной референс вместе с промптом сцены. Это заметно помогает сохранять сходство, но не гарантирует идеальную идентичность в каждом кадре.</div><div id="characterList" class="empty"><div class="big">👥</div>Пока нет персонажей. Создай первого героя выше.</div></div>
+ </section>
+
+<section class="page" id="page-images">
+ <div class="panel"><h2>🖼️ ИИ-генератор изображений</h2><p class="sub">Создавай концепт-арты, кадры и изображения персонажей. Подключён Puter.js — генерация выполняется в аккаунте пользователя.</p>
+ <div class="notice">Важно о бесплатности: интерфейс, хранение карточек и тестовый режим бесплатны. У Puter есть бесплатная квота, но она ограничена; после её исчерпания сервис может предложить оплату. Гарантировать неограниченную бесплатную генерацию невозможно. Ключ API в этот HTML не добавляется.</div>
+ <div class="field"><label>Что нужно изобразить?</label><textarea id="imagePrompt" placeholder="Например: маленький рыжий дракон в синем шарфе, добрые глаза, стоит на скале на фоне сказочного леса..."></textarea></div>
+ <div class="row"><div class="field"><label>Модель с поддержкой эталонного изображения</label><select id="imageModel"><option value="byteplus/seedream-4-0-250828">Seedream 4.0 — референсы персонажа</option><option value="gpt-image-2.6-flare">Puter — модель по умолчанию</option><option value="gemini-3-pro-image">Gemini 3 Pro Image</option><option value="gpt-image-1.5">GPT Image 1.5</option></select></div><div class="field"><label>Режим</label><select id="imageTestMode"><option value="true" selected>Тестовый (образец, без генерации)</option><option value="false">Настоящая генерация (может быть платной)</option></select></div></div>
+ <div class="field"><label>Эталонный персонаж для сохранения внешности</label><select id="referenceCharacter"><option value="">Без эталонного изображения</option></select><p class="sub">Выбери персонажа с загруженным эталонным изображением. Оно будет передано модели как input_images.</p></div>
+ <div class="actions"><button class="btn" id="generateImageBtn" onclick="generateStudioImage()">✨ Сгенерировать изображение</button><button class="btn secondary" onclick="fillImagePromptFromCharacter()">Взять описание персонажа</button></div>
+ <div id="imageStatus" class="sub" style="margin-top:12px">Ожидаю запрос.</div>
+ <div id="imageResult" style="margin-top:14px"></div>
+ </div>
+ <div class="panel"><h3>🗂️ Библиотека изображений</h3><p class="sub">Сохранённые карточки изображений доступны в этом браузере. Для надёжного хранения скачивай оригиналы на устройство.</p><div id="imageGallery" class="library-list empty">Пока нет сохранённых изображений.</div></div>
+ </section>
+
+<section class="page" id="page-storyboard">
+ <div class="panel"><h2>🎞️ Раскадровка</h2><p class="sub">Редактируй описания сцен и копируй промпты для выбранных инструментов генерации.</p><div id="storyboardContent" class="empty"><div class="big">🎬</div>Сначала создай проект на странице «Новый проект».</div></div>
+ </section>
+
+<section class="page" id="page-frames">
+ <div class="panel"><h2>🎬 Кадры по сценарию</h2><p class="sub">Вставь сценарий: каждый абзац (через пустую строку) или блок «Сцена 1», «Сцена 2»… станет отдельным кадром. Персонажи определяются по имени, отметки можно поправить вручную.</p>
+ <div class="field"><label>Название (если создаёшь новый проект)</label><input id="afTitle" placeholder="Например: Дракон и замок"></div>
+ <div class="field"><label>Сценарий</label><textarea id="afScript" style="min-height:170px" placeholder="Сцена 1. Утро. Арчи просыпается в пещере.&#10;&#10;Сцена 2. Арчи летит над лесом."></textarea></div>
+ <div class="actions"><button class="btn" id="afSplitBtn" onclick="afSplit()">✂️ Разбить на сцены</button></div></div>
+ <div class="panel"><h3>Генерация</h3>
+ <div class="row"><div class="field"><label>Режим</label><select id="afMode"><option value="prompts" selected>Только промпты (бесплатно, без запросов)</option><option value="test">Тест (образец вместо кадра)</option><option value="real">Настоящая генерация (может быть платной)</option></select></div><div class="field"><label>Модель</label><select id="afModel"></select></div></div>
+ <p class="sub">В режиме «Только промпты» копируй промпт сцены в любой генератор, затем загружай готовую картинку кнопкой «Загрузить свой кадр».</p>
+ <div class="actions"><button class="btn" id="afRunBtn" onclick="afRun('missing')">▶ Сгенерировать недостающие</button><button class="btn secondary" onclick="afRun('selected')">☑ Только выбранные</button><button class="btn secondary" id="afRetryBtn" onclick="afRun('failed')">↻ Повторить неудачные</button><button class="btn danger" onclick="afStop()">■ Стоп</button></div>
+ <progress id="afProgress" value="0" max="1" style="width:100%;margin-top:12px"></progress><div id="afStatus" class="sub">Ожидаю запуск.</div></div>
+ <div class="panel"><h3>Кадры проекта</h3><div id="afList" class="empty">Сначала разбей сценарий на сцены или открой проект.</div></div>
+ <div class="panel"><h3>🎞️ Собрать видео</h3><p class="sub">Бесплатно, прямо в браузере: кадры по порядку с плавным приближением. Сцены без кадра пропускаются. Запись идёт в реальном времени — не сворачивай вкладку.</p>
+ <div class="row"><div class="field"><label>Формат</label><select id="vidRatio"><option value="1280x720">16:9 — широкое</option><option value="720x1280">9:16 — вертикальное</option><option value="1080x1080">1:1 — квадрат</option></select></div><div class="field"><label>Секунд на кадр</label><input id="vidSeconds" type="number" min="1" max="30" value="5"></div></div>
+ <div class="field"><label>Музыка или готовая озвучка (необязательно)</label><input id="vidAudio" type="file" accept="audio/*"></div>
+ <label><input id="vidSubs" type="checkbox" style="width:auto" checked> Субтитры из текста сцен</label>
+ <div class="actions"><button class="btn" id="vidBtn" onclick="vidMake()">🎬 Собрать видео</button><button class="btn danger" onclick="vidCancel=true">■ Отменить</button></div>
+ <div id="vidStatus" class="sub"></div><canvas id="vidCanvas" style="display:none;max-width:100%;max-height:420px;margin:auto"></canvas><div id="vidResult"></div></div>
+ </section>
+
+<section class="page" id="page-library">
+ <div class="panel"><h2>📚 Мои проекты</h2><p class="sub">Проекты хранятся локально в браузере на этом устройстве.</p><div id="projectList" class="empty"><div class="big">🗂️</div>Сохранённых проектов пока нет.</div></div>
+ </section>
+
+<section class="page" id="page-export">
+ <div class="panel"><h2>📦 Экспорт материалов</h2><p class="sub">Скачай текущий проект или сделай резервную копию всей студии.</p><div id="exportCurrent" class="notice">Создай или открой проект, чтобы экспортировать его материалы.</div><div class="actions"><button class="btn" onclick="exportProject()">⬇ Скачать проект TXT</button><button class="btn secondary" onclick="exportBackup()">⬇ Резервная копия JSON</button></div><hr><label class="btn ghost" style="display:inline-block">⬆ Восстановить резервную копию JSON<input type="file" accept=".json,application/json" onchange="importBackup(event)" style="display:none"></label></div>
+ </section>
+
+<section class="page" id="page-settings">
+ <div class="panel"><h2>⚙️ Настройки и подключения</h2><p class="sub">Состояние студии и подключаемых модулей.</p>
+ <div class="scene-card"><div class="scene-head"><b>Локальное хранилище проектов</b><span class="status ready">Работает</span></div><p class="sub">Сохранение в localStorage текущего браузера. Не является облачной синхронизацией.</p></div>
+ <div class="scene-card"><div class="scene-head"><b>Telegram Mini App</b><span class="status" id="tgStatus">Проверка...</span></div><p class="sub">При запуске через Telegram Web App можно развернуть интерфейс на весь экран и использовать тему Telegram.</p></div>
+ <div class="scene-card"><div class="scene-head"><b>ИИ-генерация изображений — Puter.js</b><span class="status ready">Подключена</span></div><p class="sub">Работает через аккаунт Puter. Бесплатная квота ограничена; после её исчерпания возможна оплата пользователем. Ключи API в HTML не хранятся.</p></div>
+ <div class="scene-card"><div class="scene-head"><b>Генерация видео / анимация</b><span class="status">Не подключена</span></div><p class="sub">Потребуется сервис с доступным API. Бесплатные тарифы и доступность могут меняться.</p></div>
+ <div class="scene-card"><div class="scene-head"><b>Русская озвучка и музыка</b><span class="status">Не подключены</span></div><p class="sub">Подключаются отдельно после выбора поставщика с подходящими условиями.</p></div>
+ <div class="scene-card"><div class="scene-head"><b>Сборка видео</b><span class="status ready">В браузере</span></div><p class="sub">Раздел «Автокадры» → «Собрать видео». Формат MP4 или WebM зависит от браузера.</p></div>
+ <button class="btn danger" onclick="clearAllData()">Удалить все локальные данные</button>
+ </div>
+ </section>
+</main>
+</div>
+<div class="footer">AI VIDEO STUDIO PRO · кадры по сценарию и сборка видео</div>
+</div>
+
+<div class="modal-backdrop" id="editModal" onclick="if(event.target===this)closeModal()"><div class="modal"><h3 id="modalTitle">Редактировать сцену</h3><label>Описание сцены</label><textarea id="editSceneText"></textarea><label>Действие / движение для анимации</label><textarea id="editMotionText"></textarea><div class="actions"><button class="btn" onclick="saveSceneEdit()">Сохранить</button><button class="btn secondary" onclick="closeModal()">Отмена</button></div></div></div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+const KEY='aivideostudio_pro_v1';
+let db=loadDB();
+let currentProjectId=null;
+let editingSceneIndex=null;
+function loadDB(){try{const x=JSON.parse(localStorage.getItem(KEY))||{};return {projects:Array.isArray(x.projects)?x.projects:[],characters:Array.isArray(x.characters)?x.characters:[],images:Array.isArray(x.images)?x.images:[]}}catch(e){return {projects:[],characters:[],images:[]}}}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Хранилище браузера заполнено. Скачай изображения и резервную копию.')}renderAll()}
+function uid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPage(name){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+name));
+ document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===name));
+ if(name==='storyboard')renderStoryboard();
+ if(name==='library')renderProjects();
+ if(name==='characters')renderCharacters();
+ if(name==='export')renderExport();
+}
+function currentProject(){return db.projects.find(p=>p.id===currentProjectId)||null}
+function createProject(){
+ const title=document.getElementById('projectTitle').value.trim();
+ const story=document.getElementById('projectStory').value.trim();
+ if(!title||!story){alert('Укажи название проекта и его сюжет.');return}
+ const count=Number(document.getElementById('projectSceneCount').value);
+ const duration=Number(document.getElementById('projectDuration').value);
+ const beats=[
+  'Знакомство с миром и атмосферой истории.',
+  'Появление главного героя и его цели.',
+  'Возникает проблема или неожиданное препятствие.',
+  'Герой исследует ситуацию и встречает помощника или соперника.',
+  'Напряжение растёт: герой принимает важное решение.',
+  'Кульминация — главное действие истории.',
+  'Последствия решения и эмоциональная развязка.',
+  'Финальный кадр, который оставляет впечатление.'
+ ];
+ const scenes=Array.from({length:count},(_,i)=>({
+  title:['Завязка','Герой','Событие','Развитие','Поворот','Кульминация','Развязка','Финал'][i%8]+(i>=8?' '+(i+1):''),
+  description:beats[i%beats.length]+' Контекст сюжета: '+story,
+  motion:'Плавное естественное движение персонажей и камеры; сохранить внешность героев и визуальную непрерывность между кадрами.',
+  seconds:Math.max(2,Math.round(duration/count))
+ }));
+ const p={id:uid(),title,type:document.getElementById('projectType').value,style:document.getElementById('visualStyle').value,story,duration,ratio:document.getElementById('projectRatio').value,language:document.getElementById('projectLanguage').value,created:new Date().toISOString(),scenes};
+ db.projects.unshift(p);currentProjectId=p.id;saveDB();showPage('storyboard');
+}
+function clearCreateForm(){['projectTitle','projectStory'].forEach(id=>document.getElementById(id).value='')}
+async function addCharacter(){
+ const name=document.getElementById('charName').value.trim(),look=document.getElementById('charLook').value.trim();
+ if(!name||!look){alert('Заполни имя и описание внешности персонажа.');return}
+ const file=document.getElementById('charReferenceFile').files?.[0];
+ let referenceImage='';
+ if(file){try{referenceImage=await imageFileToDataURL(file,768,0.78)}catch(e){alert('Не удалось прочитать эталонное изображение.');return}}
+ db.characters.push({id:uid(),name,role:document.getElementById('charRole').value,look,personality:document.getElementById('charPersonality').value.trim(),referenceImage});
+ ['charName','charLook','charPersonality'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('charReferenceFile').value='';
+ saveDB();renderCharacters();
+}
+function renderCharacters(){
+ const el=document.getElementById('characterList');if(!db.characters.length){el.className='empty';el.innerHTML='<div class="big">👥</div>Пока нет персонажей. Создай первого героя выше.';renderReferenceCharacterOptions();return}
+ el.className='';el.innerHTML=db.characters.map(c=>`<div class="character-card"><div class="character-preview">${c.referenceImage?`<img src="${c.referenceImage}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:14px">`:'👤'}</div><b>${esc(c.name)}</b><div class="sub">${esc(c.role)}</div><p>${esc(c.look)}</p><p class="sub">Характер: ${esc(c.personality||'Не указан')}</p><p class="sub">${c.referenceImage?'✅ Эталон внешности сохранён':'⚠️ Эталонное изображение не добавлено'}</p><div class="actions"><label class="btn small secondary" style="display:inline-block">Загрузить/заменить эталон<input type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="setCharacterReference('${c.id}',this.files[0])"></label><button class="btn small secondary" onclick="copyCharacter('${c.id}')">Копировать описание</button><button class="btn small danger" onclick="deleteCharacter('${c.id}')">Удалить</button></div></div>`).join('');
+ renderReferenceCharacterOptions();
+}
+async function imageFileToDataURL(file,maxSide=768,quality=0.78){
+ if(!file||!file.type.startsWith('image/'))throw new Error('Нужен файл изображения');
+ const src=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=reject;x.src=src});
+ const scale=Math.min(1,maxSide/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(img,0,0,w,h);
+ return canvas.toDataURL('image/jpeg',quality);
+}
+async function setCharacterReference(id,file){
+ if(!file)return;const c=db.characters.find(x=>x.id===id);if(!c)return;
+ try{c.referenceImage=await imageFileToDataURL(file,768,0.78);saveDB();toast('Эталон внешности сохранён');}
+ catch(e){alert('Не удалось сохранить изображение. Попробуй JPG или PNG меньшего размера.');}
+}
+function renderReferenceCharacterOptions(){
+ const sel=document.getElementById('referenceCharacter');if(!sel)return;const old=sel.value;
+ sel.innerHTML='<option value="">Без эталонного изображения</option>'+db.characters.filter(c=>c.referenceImage).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ if([...sel.options].some(o=>o.value===old))sel.value=old;
+}
+function copyCharacter(id){const c=db.characters.find(x=>x.id===id);if(c)copyText(`${c.name}. ${c.role}. Внешность: ${c.look}. Характер: ${c.personality}.`)}
+function deleteCharacter(id){if(confirm('Удалить персонажа?')){db.characters=db.characters.filter(c=>c.id!==id);saveDB()}}
+function renderStoryboard(){
+ const el=document.getElementById('storyboardContent'),p=currentProject();
+ if(!p){el.className='empty';el.innerHTML='<div class="big">🎬</div>Сначала создай проект на странице «Новый проект».';return}
+ el.className='';
+ el.innerHTML=`<div class="scene-head"><div><h3>${esc(p.title)}</h3><p class="sub">${esc(p.type)} · ${esc(p.style)} · ${esc(p.ratio)}</p></div><span class="status ready">${p.scenes.length} сцен</span></div><p>${esc(p.story)}</p><div class="actions"><button class="btn small secondary" onclick="exportProject()">Экспорт TXT</button><button class="btn small ghost" onclick="showPage('library')">Все проекты</button></div>`+
+ p.scenes.map((s,i)=>{const imagePrompt=`${p.style}, ${p.type}. ${s.description}. Consistent character design, cinematic composition, detailed environment, professional lighting, ${p.ratio}.`;const videoPrompt=`Animate the scene: ${s.motion} Scene description: ${s.description}. Duration ${s.seconds} seconds. Smooth cinematic camera movement, consistent character appearance.`;return `<div class="scene-card"><div class="scene-head"><b>СЦЕНА ${i+1}: ${esc(s.title)}</b><span class="pill">${s.seconds} сек.</span></div><p>${esc(s.description)}</p><label>Промпт изображения</label><div class="promptbox">${esc(imagePrompt)}</div><button class="btn small secondary" onclick="copyText(${esc(JSON.stringify(imagePrompt))})">📋 Копировать промпт кадра</button><label style="margin-top:12px">Промпт анимации</label><div class="promptbox">${esc(videoPrompt)}</div><div class="actions"><button class="btn small secondary" onclick="copyText(${esc(JSON.stringify(videoPrompt))})">📋 Копировать анимацию</button><button class="btn small ghost" onclick="editScene(${i})">✏️ Изменить сцену</button></div></div>`}).join('');
+}
+function editScene(i){const p=currentProject();if(!p)return;editingSceneIndex=i;document.getElementById('modalTitle').textContent='Редактировать сцену '+(i+1);document.getElementById('editSceneText').value=p.scenes[i].description;document.getElementById('editMotionText').value=p.scenes[i].motion;document.getElementById('editModal').classList.add('show')}
+function closeModal(){document.getElementById('editModal').classList.remove('show')}
+function saveSceneEdit(){const p=currentProject();if(!p||editingSceneIndex===null)return;p.scenes[editingSceneIndex].description=document.getElementById('editSceneText').value.trim();p.scenes[editingSceneIndex].motion=document.getElementById('editMotionText').value.trim();saveDB();closeModal();renderStoryboard()}
+function renderProjects(){
+ const el=document.getElementById('projectList');if(!db.projects.length){el.className='empty';el.innerHTML='<div class="big">🗂️</div>Сохранённых проектов пока нет.';return}
+ el.className='library-list';el.innerHTML=db.projects.map(p=>`<div class="project-card"><h4>🎬 ${esc(p.title)}</h4><p>${esc(p.type)} · ${p.scenes.length} сцен · ${new Date(p.created).toLocaleDateString('ru-RU')}</p><p>${esc(p.story.slice(0,130))}${p.story.length>130?'…':''}</p><div class="actions"><button class="btn small" onclick="openProject('${p.id}')">Открыть</button><button class="btn small secondary" onclick="downloadOne('${p.id}')">TXT</button><button class="btn small danger" onclick="deleteProject('${p.id}')">Удалить</button></div></div>`).join('');
+}
+function openProject(id){currentProjectId=id;showPage('storyboard')}
+function deleteProject(id){if(confirm('Удалить проект без возможности восстановления?')){db.projects=db.projects.filter(p=>p.id!==id);if(currentProjectId===id)currentProjectId=db.projects[0]?.id||null;saveDB()}}
+function projectText(p){
+ let t=`AI VIDEO STUDIO PRO\nПРОЕКТ: ${p.title}\nТИП: ${p.type}\nСТИЛЬ: ${p.style}\nФОРМАТ: ${p.ratio}\nЯЗЫК: ${p.language}\nДЛИТЕЛЬНОСТЬ: ${p.duration} сек.\n\nСЮЖЕТ:\n${p.story}\n`;
+ p.scenes.forEach((s,i)=>{t+=`\n\nСЦЕНА ${i+1}: ${s.title}\nДЛИТЕЛЬНОСТЬ: ${s.seconds} сек.\nОПИСАНИЕ:\n${s.description}\nДВИЖЕНИЕ:\n${s.motion}\nПРОМПТ КАДРА:\n${p.style}, ${p.type}. ${s.description}. Consistent character design, cinematic composition, detailed environment, professional lighting, ${p.ratio}.\nПРОМПТ АНИМАЦИИ:\nAnimate the scene: ${s.motion} Scene description: ${s.description}. Duration ${s.seconds} seconds. Smooth cinematic camera movement, consistent character appearance.\n`});return t;
+}
+function downloadBlob(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function downloadOne(id){const p=db.projects.find(x=>x.id===id);if(p)downloadBlob('video-project.txt','\uFEFF'+projectText(p),'text/plain;charset=utf-8')}
+function exportProject(){const p=currentProject();if(!p){alert('Сначала создай или открой проект.');return}downloadOne(p.id)}
+function exportBackup(){downloadBlob('ai-video-studio-backup.json',JSON.stringify(db,null,2),'application/json')}
+function importBackup(e){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.projects)||!Array.isArray(x.characters))throw Error();if(!Array.isArray(x.images))x.images=[];if(!confirm('Импорт заменит текущие проекты и персонажей. Продолжить?'))return;db=x;currentProjectId=db.projects[0]?.id||null;saveDB();alert('Резервная копия восстановлена.')}catch(err){alert('Не удалось прочитать резервную копию: неверный формат файла.')}};r.readAsText(f);e.target.value=''}
+function renderExport(){const p=currentProject();document.getElementById('exportCurrent').textContent=p?`Текущий проект: ${p.title} · ${p.scenes.length} сцен.`:'Создай или открой проект, чтобы экспортировать его материалы.'}
+function copyText(t){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>toast('Скопировано в буфер обмена')).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Скопировано')}catch(e){alert('Не удалось скопировать автоматически. Выдели текст вручную.')}a.remove()}
+function toast(msg){let x=document.getElementById('toast');if(!x){x=document.createElement('div');x.id='toast';x.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#203553;border:1px solid #54749c;color:white;padding:10px 16px;border-radius:30px;z-index:20';document.body.appendChild(x)}x.textContent=msg;x.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.style.display='none',1800)}
+function clearAllData(){if(confirm('Точно удалить все проекты и персонажей из этого браузера? Сначала скачай резервную копию, если она нужна.')){db={projects:[],characters:[],images:[]};currentProjectId=null;saveDB()}}
+function renderAll(){document.getElementById('statProjects').textContent=db.projects.length;document.getElementById('statChars').textContent=db.characters.length;document.getElementById('statScenes').textContent=currentProject()?.scenes.length||0;renderProjects();renderCharacters();renderExport();renderImageGallery();if(document.getElementById('page-storyboard').classList.contains('active'))renderStoryboard()}
+
+let lastGeneratedImage=null;
+async function generateStudioImage(){
+ const prompt=document.getElementById('imagePrompt').value.trim();
+ if(!prompt){alert('Сначала опиши изображение.');return;}
+ const btn=document.getElementById('generateImageBtn'),status=document.getElementById('imageStatus'),out=document.getElementById('imageResult');
+ if(!window.puter?.ai?.txt2img){status.textContent='Библиотека Puter.js не загрузилась. Проверь интернет и обнови страницу.';return;}
+ btn.disabled=true;btn.textContent='⏳ Генерация...';status.textContent='Подключаюсь к Puter.js. При первом запуске может появиться окно входа.';out.innerHTML='';
+ try{
+   const test=document.getElementById('imageTestMode').value==='true';
+   const model=document.getElementById('imageModel').value;
+   const selectedCharacter=db.characters.find(c=>c.id===document.getElementById('referenceCharacter').value);
+   const finalPrompt=selectedCharacter
+     ? `${prompt}. The main character must match the supplied reference image exactly: preserve the same face, facial proportions, hairstyle, hair colour, eye colour, skin/fur colour, body proportions, outfit, accessories and distinctive marks. Do not redesign, age, or replace the character.`
+     : prompt;
+   const options={model,test_mode:test};
+   if(selectedCharacter?.referenceImage) options.input_images=[selectedCharacter.referenceImage];
+   const img=await puter.ai.txt2img(finalPrompt,options);
+   if(!(img instanceof HTMLImageElement) && !img?.src) throw new Error('Сервис не вернул изображение.');
+   const src=img.src||String(img);
+   lastGeneratedImage={id:uid(),src,prompt,model,created:new Date().toISOString(),test};
+   const preview=document.createElement('img');preview.src=src;preview.alt='Сгенерированное изображение';preview.style.cssText='display:block;max-width:100%;max-height:520px;border-radius:14px;border:1px solid var(--line);margin:10px auto';
+   out.appendChild(preview);
+   const actions=document.createElement('div');actions.className='actions';
+   const save=document.createElement('button');save.className='btn';save.textContent='💾 Сохранить в библиотеку';save.onclick=saveLastImage;
+   const dl=document.createElement('button');dl.className='btn secondary';dl.textContent='⬇ Скачать изображение';dl.onclick=()=>downloadImage(src,'ai-studio-image.png');
+   actions.append(save,dl);
+   if(selectedCharacter&&!test){const ref=document.createElement('button');ref.className='btn secondary';ref.textContent='⭐ Сделать новым эталоном персонажа';ref.onclick=()=>setGeneratedImageAsCharacterReference(selectedCharacter.id,src);actions.append(ref);}
+   out.appendChild(actions);
+   status.textContent=test?'Готово: тестовый образец (не полноценная генерация).':'Изображение создано'+(selectedCharacter?' с эталонным изображением персонажа.':'')+'. Сохрани его в библиотеку или скачай.';
+ }catch(e){console.error(e);status.textContent='Ошибка генерации: '+(e?.message||String(e))+' Проверь вход в Puter и доступную квоту.';}
+ finally{btn.disabled=false;btn.textContent='✨ Сгенерировать изображение';}
+}
+async function setGeneratedImageAsCharacterReference(characterId,src){
+ const c=db.characters.find(x=>x.id===characterId);if(!c)return;
+ try{const r=await fetch(src);if(!r.ok)throw Error('Не удалось загрузить результат');const blob=await r.blob();const file=new File([blob],'character-reference.jpg',{type:blob.type||'image/jpeg'});c.referenceImage=await imageFileToDataURL(file,768,0.78);saveDB();toast('Новое эталонное изображение сохранено');}
+ catch(e){alert('Не удалось сохранить результат как эталон. Скачай изображение и загрузи его вручную в карточку персонажа.');}
+}
+function saveLastImage(){if(!lastGeneratedImage)return;db.images=db.images||[];if(!db.images.some(x=>x.id===lastGeneratedImage.id))db.images.unshift(lastGeneratedImage);try{saveDB();toast('Изображение добавлено в библиотеку');}catch(e){alert('Не удалось сохранить. Скачай изображение на устройство.');}}
+function renderImageGallery(){const el=document.getElementById('imageGallery');if(!el)return;const arr=db.images||[];if(!arr.length){el.className='empty';el.textContent='Пока нет сохранённых изображений.';return;}el.className='library-list';el.innerHTML=arr.map(x=>`<div class="project-card"><img src="${esc(x.src)}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px" onerror="this.style.display='none'"><p>${esc(x.prompt.slice(0,130))}</p><div class="actions"><button class="btn small secondary" onclick="downloadImage(${esc(JSON.stringify(x.src))},'studio-image.png')">Скачать</button><button class="btn small danger" onclick="deleteStudioImage('${x.id}')">Удалить</button></div></div>`).join('');}
+function deleteStudioImage(id){if(confirm('Удалить изображение из библиотеки?')){db.images=(db.images||[]).filter(x=>x.id!==id);saveDB();}}
+async function downloadImage(src,name){try{const r=await fetch(src);if(!r.ok)throw Error();const b=await r.blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}catch(e){window.open(src,'_blank','noopener');toast('Открыл изображение в новой вкладке — сохрани его через меню браузера.');}}
+function fillImagePromptFromCharacter(){if(!db.characters.length){alert('Сначала создай персонажа на странице «Персонажи».');return;}const c=db.characters[0];document.getElementById('imagePrompt').value=`Персонаж для мультфильма, ${c.name}. ${c.role}. Внешность: ${c.look}. Характер: ${c.personality}. Полный рост, выразительная поза, чистый фон, качественный кинематографичный дизайн персонажа.`;}
+
+/* ===== Автокадры: сценарий → сцены → кадры. Картинки хранятся в IndexedDB ===== */
+let afBusy=false,afCancel=false,afRenderNo=0;
+const afDB=new Promise((res,rej)=>{try{const r=indexedDB.open('aivideostudio_frames',1);r.onupgradeneeded=()=>r.result.createObjectStore('frames');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+afDB.catch(()=>{});
+async function afStore(mode,fn){const d=await afDB;return new Promise((res,rej)=>{const t=d.transaction('frames',mode),q=fn(t.objectStore('frames'));t.oncomplete=()=>res(q?.result);t.onerror=t.onabort=()=>rej(t.error)})}
+const afGet=k=>afStore('readonly',s=>s.get(k)),afPut=(k,v)=>afStore('readwrite',s=>s.put(v,k)),afDel=k=>afStore('readwrite',s=>s.delete(k));
+
+function afParse(text){
+ text=text.replace(/\r/g,'').trim();if(!text)return [];
+ const head=/^[ \t]*(?:сцена|кадр|scene)[ \t]*№?[ \t]*\d+[ \t]*[.:)\-—]*[ \t]*/gim;
+ const parts=head.test(text)?text.split(head):text.split(/\n[ \t]*\n+/);
+ return parts.map(x=>x.trim()).filter(Boolean);
+}
+function afDetect(text){
+ const words=text.toLowerCase().replace(/ё/g,'е').match(/[\p{L}\d]+/gu)||[];
+ return db.characters.filter(c=>{const parts=c.name.toLowerCase().replace(/ё/g,'е').match(/[\p{L}\d]+/gu)||[];
+  return parts.length&&parts.every(n=>{const stem=n.length>3?n.replace(/[аяйь]$/,''):n;return words.some(w=>w===n||(stem.length>2&&w.startsWith(stem)&&w.length-stem.length<=(stem.length>3?3:2)))})}).map(c=>c.id);
+}
+const AF_TIME=[['Утро',/(^|[^а-я])(утр(о|а|ом|ом)|на рассвете|рассвет)/],['День',/(^|[^а-я])(днем|полдень|в полдень|ясный день)([^а-я]|$)/],['Вечер',/(^|[^а-я])(вечер|вечером|вечерн|закат|на закате|сумерк)/],['Ночь',/(^|[^а-я])(ночь|ночью|ночн|полночь|в полночь)/]];
+const AF_PLACE=[['Пещера',/пещер/],['Лес',/(^|[^а-я])(лес(а|у|ом|е|ной|ная|ную)?)([^а-я]|$)/],['Замок',/(^|[^а-я])зам(ок|ка|ку|ком|ке)([^а-я]|$)/],['Горы',/(^|[^а-я])(гор(а|ы|у|е|ой|ах|ами)|скал)/],['Море',/(^|[^а-я])(мор(е|я|ю|ем)|океан|пляж)/],['Река или озеро',/(^|[^а-я])(рек(а|и|у|е|ой)|озер)/],['Город',/(^|[^а-я])(город|улиц)/],['Деревня',/деревн/],['Дом или комната',/(^|[^а-я])(дом|дома|доме|комнат|кухн|спальн)([^а-я]|$|[аеуы])/],['Школа',/школ/],['Небо',/(^|[^а-я])(небо|неба|небе|облак)/],['Космос',/(космос|планет|космическ)/]];
+function afFind(list,text){const t=text.toLowerCase().replace(/ё/g,'е');return list.filter(x=>x[1].test(t)).map(x=>x[0])}
+function afSet(i,key,val){const s=currentProject().scenes[i];if(afBusy){afRender();return}s[key]=val;saveDB();afRender()}
+function afSplit(){
+ if(afBusy)return;
+ const parts=afParse(document.getElementById('afScript').value);
+ if(!parts.length){alert('Вставь сценарий.');return}
+ const title=document.getElementById('afTitle').value.trim()||'Мультфильм по сценарию';
+ const p={id:uid(),title,type:'3D мультфильм',style:'Кинематографичный 3D',story:parts.join('\n\n'),duration:parts.length*5,ratio:'16:9 — широкое',language:'Русский',created:new Date().toISOString(),
+  scenes:parts.map((t,i)=>({title:'Кадр '+(i+1),description:t,motion:'Плавное естественное движение персонажей и камеры.',seconds:5,cast:afDetect(t),place:afFind(AF_PLACE,t).join(', '),time:afFind(AF_TIME,t)[0]||''}))};
+ db.projects.unshift(p);currentProjectId=p.id;saveDB();afRender();toast('Создано сцен: '+p.scenes.length);
+}
+function afPrepare(p){let changed=false;p.scenes.forEach(s=>{if(!s.fid){s.fid=uid();changed=true}if(!Array.isArray(s.cast)){s.cast=afDetect(s.description);changed=true}if(typeof s.place!=='string'){s.place=afFind(AF_PLACE,s.description).join(', ');s.time=afFind(AF_TIME,s.description)[0]||'';changed=true}});if(changed)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function afCast(s){return s.cast.map(id=>db.characters.find(c=>c.id===id)).filter(Boolean)}
+function afPrompt(p,s){
+ const cast=afCast(s),refs=cast.filter(c=>c.referenceImage);
+ let t=`${p.style}, ${p.type}. Scene: ${s.description}`;
+ if(s.place)t+=` Location: ${s.place}.`;
+ if(s.time)t+=` Time of day: ${s.time}.`;
+ if(cast.length)t+=` Characters: ${cast.map(c=>`${c.name} — ${c.look}`).join('; ')}.`;
+ if(refs.length)t+=` Reference images, in order: ${refs.map((c,i)=>`${i+1} = ${c.name}`).join(', ')}. Keep each character's face, colours, proportions and outfit as in the reference.`;
+ return t+` Cinematic composition, detailed environment, aspect ratio ${p.ratio.split(' ')[0]}.`;
+}
+async function afRender(){
+ const el=document.getElementById('afList'),p=currentProject(),no=++afRenderNo;
+ if(!p){el.className='empty';el.textContent='Сначала разбей сценарий на сцены или открой проект.';return}
+ afPrepare(p);
+ const frames=await Promise.all(p.scenes.map(s=>afGet(s.fid).catch(()=>null)));
+ if(no!==afRenderNo)return;
+ el.className='';
+ el.innerHTML=`<p><b>${esc(p.title)}</b> · готово кадров: ${frames.filter(Boolean).length} из ${p.scenes.length}</p>`+p.scenes.map((s,i)=>{
+  const f=frames[i];
+  return `<div class="scene-card"><div class="scene-head"><b>СЦЕНА ${i+1}</b><span class="status ${f?'ready':''}">${f?(f.test?'Тестовый образец':'Кадр готов'):s.error?'Ошибка':'Нет кадра'}</span></div><p>${esc(s.description)}</p>
+  <label><input type="checkbox" style="width:auto" ${s.sel?'checked':''} onchange="afSet(${i},'sel',this.checked)"> Выбрать для генерации</label>
+  <div class="row"><div class="field"><label>Место действия</label><input value="${esc(s.place)}" placeholder="не определено" onchange="afSet(${i},'place',this.value.trim())"></div><div class="field"><label>Время суток</label><input value="${esc(s.time)}" placeholder="не определено" onchange="afSet(${i},'time',this.value.trim())"></div></div>
+  <div>${db.characters.map(c=>`<label style="display:inline-block;margin-right:12px"><input type="checkbox" style="width:auto" ${s.cast.includes(c.id)?'checked':''} onchange="afToggle(${i},'${esc(c.id)}',this.checked)"> ${esc(c.name)}${c.referenceImage?' 🖼️':''}</label>`).join('')||'<span class="sub">Персонажей пока нет.</span>'}</div>
+  ${f?`<img src="${esc(f.src)}" alt="Кадр ${i+1}" style="max-width:100%;max-height:360px;border-radius:10px;display:block;margin:8px 0">`:''}
+  ${s.error?`<div class="notice">${esc(s.error)}</div>`:''}
+  <div class="promptbox">${esc(afPrompt(p,s))}</div>
+  <div class="actions"><button class="btn small secondary" onclick="afCopy(${i})">📋 Промпт</button><button class="btn small" onclick="afRun(${i})">✨ ${f?'Переделать':'Сгенерировать'}</button>
+  <label class="btn small secondary">⬆ Загрузить свой кадр<input type="file" accept="image/*" style="display:none" onchange="afUpload(${i},this.files[0])"></label>
+  ${f?`<button class="btn small secondary" onclick="afDownload(${i})">⬇ Скачать</button>`:''}
+  <button class="btn small ghost" onclick="afMove(${i},-1)">↑</button><button class="btn small ghost" onclick="afMove(${i},1)">↓</button></div></div>`}).join('');
+}
+function afToggle(i,id,on){if(afBusy){afRender();return}const s=currentProject().scenes[i];s.cast=s.cast.filter(x=>x!==id);if(on)s.cast.push(id);saveDB();afRender()}
+function afCopy(i){const p=currentProject();copyText(afPrompt(p,p.scenes[i]))}
+function afMove(i,d){if(afBusy)return;const a=currentProject().scenes,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];saveDB();afRender()}
+async function afUpload(i,file){if(!file||afBusy)return;const s=currentProject().scenes[i];try{await afPut(s.fid,{src:await imageFileToDataURL(file,1280,0.85),test:false});delete s.error;saveDB();afRender()}catch(e){alert('Не удалось сохранить изображение.')}}
+async function afDownload(i){const f=await afGet(currentProject().scenes[i].fid);if(f)downloadImage(f.src,`kadr-${String(i+1).padStart(2,'0')}.${f.src.startsWith('data:image/png')?'png':'jpg'}`)}
+async function afToData(src){
+ try{const r=await fetch(src);if(!r.ok)throw 0;const b=await r.blob();const file=new File([b],'f',{type:b.type||'image/png'});return await imageFileToDataURL(file,1280,0.85)}
+ catch(e){return src}
+}
+function afStop(){if(afBusy){afCancel=true;document.getElementById('afStatus').textContent='Остановлю после текущего кадра.'}}
+async function afRun(which){
+ const p=currentProject(),status=document.getElementById('afStatus'),bar=document.getElementById('afProgress');
+ if(afBusy)return;if(!p){alert('Сначала разбей сценарий или открой проект.');return}
+ const mode=document.getElementById('afMode').value,model=document.getElementById('afModel').value;
+ if(mode==='prompts'){status.textContent='Режим «Только промпты»: запросы не отправляются. Копируй промпты кнопкой в карточке сцены или смени режим.';return}
+ if(!window.puter?.ai?.txt2img){status.textContent='Puter.js не загрузился. Проверь интернет и обнови страницу.';return}
+ afBusy=true;afCancel=false;
+ try{
+  afPrepare(p);
+  let list;
+  if(typeof which==='number')list=[p.scenes[which]];
+  else{const have=await Promise.all(p.scenes.map(s=>afGet(s.fid)));
+   list=p.scenes.filter((s,i)=>which==='selected'?s.sel:which==='failed'?s.error:(!have[i]||(mode==='real'&&have[i].test)))}
+  if(!list.length){status.textContent='Подходящих сцен нет.';return}
+  if(mode==='real'&&!confirm(`Будет отправлено запросов: ${list.length}. Они расходуют квоту или баланс вашего аккаунта Puter и могут быть платными. Продолжить?`))return;
+  let ok=0,bad=0;bar.max=list.length;bar.value=0;
+  for(const s of list){
+   if(afCancel)break;
+   status.textContent=`Генерирую кадр ${bar.value+1} из ${list.length}…`;
+   try{
+    const options={model,test_mode:mode==='test'},refs=afCast(s).map(c=>c.referenceImage).filter(Boolean);
+    if(refs.length)options.input_images=refs;
+    const img=await puter.ai.txt2img(afPrompt(p,s),options);
+    if(!img?.src)throw new Error('Сервис не вернул изображение.');
+    const old=await afGet(s.fid);
+    if(!(mode==='test'&&old&&!old.test))await afPut(s.fid,{src:await afToData(img.src),test:mode==='test'});
+    delete s.error;ok++;
+   }catch(e){console.error(e);s.error=e?.message||e?.error?.message||'Ошибка генерации. Проверь вход в Puter и квоту.';bad++}
+   bar.value++;saveDB();await afRender();
+   if(bad>=3&&!ok){afCancel=true}
+  }
+  status.textContent=`${afCancel?'Остановлено':'Готово'}. Успешно: ${ok}, с ошибкой: ${bad}.`;
+ }catch(e){status.textContent='Ошибка: '+(e?.message||e)}
+ finally{afBusy=false;afRender()}
+}
+/* расширяем существующие функции */
+document.getElementById('afModel').innerHTML=document.getElementById('imageModel').innerHTML;
+const afShowPage=showPage;showPage=function(n){afShowPage(n);if(n==='frames')afRender()};
+exportBackup=async function(){const frames={};for(const p of db.projects)for(const s of p.scenes)if(s.fid){const f=await afGet(s.fid).catch(()=>null);if(f)frames[s.fid]=f}downloadBlob('ai-video-studio-backup.json',JSON.stringify({...db,frames},null,2),'application/json')};
+importBackup=function(e){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.projects)||!Array.isArray(x.characters))throw Error();if(!confirm('Импорт заменит текущие проекты и персонажей. Продолжить?'))return;for(const [k,v] of Object.entries(x.frames||{}))await afPut(k,v);delete x.frames;if(!Array.isArray(x.images))x.images=[];db=x;currentProjectId=db.projects[0]?.id||null;saveDB();alert('Резервная копия восстановлена.')}catch(err){alert('Не удалось восстановить резервную копию.')}};r.readAsText(f);e.target.value=''};
+const afDeleteProject=deleteProject;deleteProject=function(id){const p=db.projects.find(x=>x.id===id);afDeleteProject(id);if(p&&!db.projects.some(x=>x.id===id))p.scenes.forEach(s=>s.fid&&afDel(s.fid).catch(()=>{}))};
+const afClearAll=clearAllData;clearAllData=function(){afClearAll();if(!db.projects.length)afStore('readwrite',s=>s.clear()).catch(()=>{})};
+
+/* ===== Сборка видео: canvas + MediaRecorder ===== */
+let vidBusy=false,vidCancel=false,vidURL='';
+function vidLines(ctx,text,max){const out=[];let line='';for(const w of text.split(/\s+/)){const t=line?line+' '+w:w;if(line&&ctx.measureText(t).width>max){out.push(line);line=w}else line=t}if(line)out.push(line);return out}
+function vidDraw(ctx,W,H,img,k,text){
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ const sc=Math.min(W/img.width,H/img.height)*(1+0.08*k),w=img.width*sc,h=img.height*sc;
+ ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+ if(!text)return;
+ const size=Math.round(Math.min(W,H)*0.045);ctx.font=`600 ${size}px system-ui,Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ const all=vidLines(ctx,text,W*0.88),pages=Math.ceil(all.length/3),page=Math.min(pages-1,Math.floor(k*pages)),lines=all.slice(page*3,page*3+3);
+ const lh=size*1.35,top=H-lines.length*lh-size;
+ ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,top-size*0.4,W,lines.length*lh+size*0.8);
+ ctx.fillStyle='#fff';lines.forEach((l,i)=>ctx.fillText(l,W/2,top+lh*i+lh/2,W*0.92));
+}
+async function vidMake(){
+ if(vidBusy)return;const p=currentProject(),status=document.getElementById('vidStatus'),out=document.getElementById('vidResult'),canvas=document.getElementById('vidCanvas');
+ if(!p){alert('Сначала создай или открой проект.');return}
+ if(!window.MediaRecorder||!canvas.captureStream){status.textContent='Этот браузер не умеет записывать видео. Открой студию в Chrome на компьютере.';return}
+ vidBusy=true;vidCancel=false;let audio=null,rec=null,stream=null;
+ const btn=document.getElementById('vidBtn');btn.disabled=true;out.innerHTML='';
+ try{
+  const file=document.getElementById('vidAudio').files?.[0];
+  if(file){audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}
+  afPrepare(p);status.textContent='Готовлю кадры…';
+  const shots=[];
+  for(const s of p.scenes){const f=await afGet(s.fid);if(!f)continue;
+   const img=new Image();img.crossOrigin='anonymous';
+   await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('Один из кадров недоступен. Загрузи его заново кнопкой «Загрузить свой кадр».'));img.src=f.src});
+   shots.push({img,text:document.getElementById('vidSubs').checked?s.description:''})}
+  if(!shots.length)throw new Error('В проекте нет ни одного кадра.');
+  const [W,H]=document.getElementById('vidRatio').value.split('x').map(Number);
+  const sec=Math.min(30,Math.max(1,Number(document.getElementById('vidSeconds').value)||5)),total=sec*shots.length;
+  canvas.width=W;canvas.height=H;canvas.style.display='block';const ctx=canvas.getContext('2d');vidDraw(ctx,W,H,shots[0].img,0,shots[0].text);
+  stream=canvas.captureStream(30);let music=null;
+  if(audio){const buf=await audio.decodeAudioData(await file.arrayBuffer());music=audio.createBufferSource();music.buffer=buf;music.loop=buf.duration<total;const dest=audio.createMediaStreamDestination();music.connect(dest);stream.addTrack(dest.stream.getAudioTracks()[0])}
+  const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+  rec=new MediaRecorder(stream,{...(type?{mimeType:type}:{}),videoBitsPerSecond:5000000});
+  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const done=new Promise((res,rej)=>{rec.onstop=res;rec.onerror=()=>rej(new Error('Ошибка записи.'))});
+  rec.start(1000);music?.start();
+  const start=performance.now();
+  await new Promise(res=>{const tick=()=>{const t=(performance.now()-start)/1000;if(vidCancel||t>=total)return res();
+   const i=Math.floor(t/sec);vidDraw(ctx,W,H,shots[i].img,(t-i*sec)/sec,shots[i].text);status.textContent=`Запись: ${Math.floor(t)} из ${total} сек.`;setTimeout(tick,33)};tick()});
+  rec.stop();await done;
+  if(vidCancel){status.textContent='Сборка отменена.';return}
+  const mime=rec.mimeType||type||'video/webm',ext=mime.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mime});
+  if(vidURL)URL.revokeObjectURL(vidURL);vidURL=URL.createObjectURL(blob);
+  out.innerHTML=`<video controls playsinline src="${vidURL}" style="max-width:100%;max-height:420px;display:block;margin:10px auto"></video><a class="btn" style="display:inline-block;text-decoration:none" href="${vidURL}" download="multfilm.${ext}">⬇ Скачать ${ext.toUpperCase()}</a>`;
+  status.textContent=`Готово: ${shots.length} кадров, ${total} сек.`+(shots.length<p.scenes.length?` Пропущено сцен без кадра: ${p.scenes.length-shots.length}.`:'');
+ }catch(e){console.error(e);status.textContent='Не удалось собрать видео: '+(e?.message||e)}
+ finally{if(rec&&rec.state!=='inactive')rec.stop();stream?.getTracks().forEach(t=>t.stop());audio?.close();canvas.style.display='none';btn.disabled=false;vidBusy=false}
+}
+
+(function init(){const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();document.getElementById('telegramState').textContent='● Telegram Web App';document.getElementById('tgStatus').textContent='Обнаружен'}else{document.getElementById('tgStatus').textContent='Откройте в Telegram'}currentProjectId=db.projects[0]?.id||null;renderAll()})();
+</script>
+</body>
+</html>
