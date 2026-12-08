@@ -363,7 +363,7 @@ async function generateAllSceneDrafts(){
   const refs=cast.map(c=>c.referenceImage).filter(Boolean).slice(0,3);
   try{
    const prompt=buildSceneAIPrompt(p,sc,cast);
-   const opts={model:document.getElementById('aiImageModel')?.value||'gpt-image-2.6-flare',ratio:{w:16,h:9}};
+   const opts={model:document.getElementById('aiImageModel')?.value||'gpt-image-2.6-flare',ratio:(String(p.ratio||'9:16').startsWith('16:9')?{w:16,h:9}:String(p.ratio||'').startsWith('1:1')?{w:1,h:1}:{w:9,h:16})};
    if(refs.length)opts.input_images=refs;
    const image=await puter.ai.txt2img(prompt,opts);
    const src=await compressAIImage(image.src,1280,0.84);
@@ -646,403 +646,80 @@ function downloadRenderedVideo(){if(!lastRenderBlob){alert('Сначала со�
 (function init(){const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();document.getElementById('telegramState').textContent='● Telegram Web App';document.getElementById('tgStatus').textContent='Обнаружен'}else{document.getElementById('tgStatus').textContent='Откройте в Telegram'}currentProjectId=db.projects[0]?.id||null;renderAll();populateTTSVoices();checkPuterStatus();if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=populateTTSVoices})();
 </script>
  <script>
-/* =====================================================
-   AI VIDEO STUDIO PRO v6
-   AUTOMATIC SCRIPT → SCENES → AI FRAMES
-   ===================================================== */
-
-(function () {
-  "use strict";
-
-  // Безопасное получение текущего проекта
-  function getProject() {
-    return typeof currentProject === "function"
-      ? currentProject()
-      : null;
+/* AI VIDEO STUDIO PRO v6.1 — исправленный модуль сценария и кадров.
+   Использует реальные структуры данных и функции исходной версии v5. */
+(function(){
+ 'use strict';
+ const $ = id => document.getElementById(id);
+ const clean = value => String(value || '').replace(/\r/g,'').trim();
+ function sceneHeading(line){return /^\s*(?:сцена\s*\d+|scene\s*\d+|инт\.?\s|нат\.?\s|экст\.?\s|интерьер\s|экстерьер\s|\d+\s*[.)-])\s*/i.test(line);}
+ function splitScript(text,count){
+  const raw=clean(text); if(!raw)return [];
+  const lines=raw.split('\n'); let groups=[],cur=[];
+  for(const line of lines){const v=line.trim();
+   if(!v){if(cur.length){groups.push(cur.join(' '));cur=[];}continue;}
+   if(sceneHeading(v)&&cur.length){groups.push(cur.join(' '));cur=[];}
+   cur.push(v);
   }
-
-  // Нормализация текста
-  function cleanText(text) {
-    return String(text || "")
-      .replace(/\r/g, "")
-      .replace(/[ \t]+/g, " ")
-      .trim();
-  }
-
-  // Поиск заголовков сцен
-  function isSceneHeading(line) {
-    return /^\s*(?:сцена\s*\d+|scene\s*\d+|инт\.?|нат\.?|экст\.?|интерьер|экстерьер|\d+\s*[.)-])\s*/i
-      .test(line);
-  }
-
-  // Разделение сценария
-  function smartSplitScript(raw, desiredCount) {
-    const text = cleanText(raw);
-    if (!text) return [];
-
-    const lines = text.split("\n");
-    const scenes = [];
-    let current = [];
-
-    for (const line of lines) {
-      const value = line.trim();
-
-      if (!value) {
-        if (current.length) {
-          scenes.push(current.join(" "));
-          current = [];
-        }
-        continue;
-      }
-
-      if (isSceneHeading(value) && current.length) {
-        scenes.push(current.join(" "));
-        current = [];
-      }
-
-      current.push(value);
-    }
-
-    if (current.length) {
-      scenes.push(current.join(" "));
-    }
-
-    // Если пользователь уже разделил сценарий
-    if (scenes.length > 1) {
-      return scenes;
-    }
-
-    // Если текст одним блоком — делим на смысловые части
-    const sentences =
-      text.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [text];
-
-    const count = Math.min(
-      15,
-      Math.max(2, Number(desiredCount) || 6),
-      sentences.length
-    );
-
-    const result = Array.from({ length: count }, () => []);
-
-    sentences.forEach((sentence, index) => {
-      const group = Math.min(
-        count - 1,
-        Math.floor(index * count / sentences.length)
-      );
-      result[group].push(sentence.trim());
-    });
-
-    return result
-      .map(group => group.join(" "))
-      .filter(Boolean);
-  }
-
-  // Определение типа сцены
-  function classifyScene(text, index) {
-    const t = text.toLowerCase();
-
-    if (/рассвет|утро|просып|начинается/.test(t))
-      return "Начало истории";
-
-    if (/встреч|знаком|появля/.test(t))
-      return "Встреча персонажей";
-
-    if (/опас|угроз|напада|преслед|ловушк/.test(t))
-      return "Опасность";
-
-    if (/решил|решает|выбира|понимает/.test(t))
-      return "Важное решение";
-
-    if (/битв|сраж|побеж|спас|взрыв/.test(t))
-      return "Кульминация";
-
-    if (/домой|возвращ|прощ|конец|финал/.test(t))
-      return "Финал";
-
-    return [
-      "Завязка",
-      "Развитие сюжета",
-      "Новое событие",
-      "Поворот истории",
-      "Кульминация",
-      "Развязка"
-    ][index % 6];
-  }
-
-  // Определение персонажей сцены
-  function findSceneCharacters(description) {
-    if (!Array.isArray(db.characters)) return [];
-
-    const text = description.toLowerCase();
-
-    return db.characters.filter(character => {
-      return character.name &&
-        text.includes(character.name.toLowerCase());
-    });
-  }
-
-  // Создание постоянного описания внешности
-  function characterIdentity(character) {
-    return [
-      "CHARACTER NAME: " + character.name,
-      "ROLE: " + (character.role || ""),
-      "PERMANENT APPEARANCE: " + (character.look || ""),
-      "PERSONALITY: " + (character.personality || ""),
-      "IMPORTANT: Keep exactly the same face, hairstyle,",
-      "body proportions, clothing and identifying details",
-      "in every scene."
-    ].join("\n");
-  }
-
-  // Основная функция разбора сценария
-  window.parseScriptIntoScenes = function () {
-    const project = getProject();
-
-    if (!project) {
-      alert("Сначала создай или открой проект.");
-      return;
-    }
-
-    const input = document.getElementById("scriptInput");
-
-    const raw = cleanText(
-      input?.value || project.story
-    );
-
-    if (!raw) {
-      alert("Вставь сценарий для разбора.");
-      return;
-    }
-
-    const count = Number(
-      document.getElementById("autoSceneCount")?.value || 6
-    );
-
-    const blocks = smartSplitScript(raw, count);
-
-    if (!blocks.length) {
-      alert("Не удалось определить сцены.");
-      return;
-    }
-
-    const seconds = Math.max(
-      2,
-      Math.round((Number(project.duration) || 60) / blocks.length)
-    );
-
-    project.story = raw;
-
-    project.scenes = blocks.map((description, index) => {
-      const characters =
-        findSceneCharacters(description);
-
-      return {
-        title: classifyScene(description, index),
-
-        description: description,
-
-        characters: characters.map(c => c.id),
-
-        characterNames:
-          characters.map(c => c.name).join(", "),
-
-        motion:
-          "Natural character movement, realistic facial expressions, " +
-          "cinematic camera movement, smooth motion, " +
-          "preserve character identity and clothing.",
-
-        seconds: seconds,
-
-        imagePrompt: "",
-
-        imageSrc: "",
-
-        imageModel: "",
-
-        draftGenerated: false,
-
-        generationError: ""
-      };
-    });
-
-    saveDB();
-
-    const status =
-      document.getElementById("autoScriptStatus");
-
-    if (status) {
-      status.textContent =
-        "Сценарий разобран. Создано сцен: " +
-        project.scenes.length +
-        ". Найдены персонажи: " +
-        db.characters.length + " в библиотеке.";
-    }
-
-    if (typeof renderStoryboard === "function") {
-      renderStoryboard();
-    }
-
-    if (typeof toast === "function") {
-      toast("Раскадровка создана!");
-    }
-  };
-
-  // Улучшенный промпт для каждой сцены
-  window.buildSceneAIPrompt = function (
-    project,
-    scene,
-    characters
-  ) {
-    const identities = (characters || [])
-      .map(characterIdentity)
-      .join("\n\n");
-
-    const ratio = project.ratio || "16:9";
-
-    return `
-CREATE ONE COMPLETE CINEMATIC ANIMATION FRAME.
-
-PROJECT:
-${project.title || "Untitled"}
-
-VISUAL STYLE:
-${project.style || "High quality cinematic 3D animation"}
-
-SCENE:
-${scene.description}
-
-CHARACTER IDENTITY:
-${identities || "Follow the character descriptions in the scene."}
-
-CONTINUITY RULES:
-- Preserve the same character faces.
-- Preserve hairstyle and clothing.
-- Preserve body proportions.
-- Do not randomly change character colors.
-- Maintain the same visual art direction.
-- Characters must look consistent across all scenes.
-
-COMPOSITION:
-Professional cinematic composition.
-Expressive character poses.
-Natural anatomy.
-Detailed environment.
-Beautiful lighting.
-Depth of field.
-High-quality textures.
-Professional animated feature film quality.
-
-IMPORTANT:
-Generate ONE finished image.
-Do not create a storyboard collage.
-Do not add captions or subtitles.
-Do not add watermarks.
-
-ASPECT RATIO:
-${ratio}
-`.trim();
-  };
-
-  // Кнопка повторной генерации отдельной сцены
-  window.retrySceneAI = async function (index) {
-    const project = getProject();
-    const scene = project?.scenes?.[index];
-
-    if (!scene) return;
-
-    if (!window.puter?.ai?.txt2img) {
-      alert(
-        "Puter.js не загружен. Проверь интернет и авторизацию."
-      );
-      return;
-    }
-
-    const characters = (scene.characters || [])
-      .map(id => db.characters.find(c => c.id === id))
-      .filter(Boolean);
-
-    const references = characters
-      .map(c => c.referenceImage)
-      .filter(Boolean)
-      .slice(0, 3);
-
-    try {
-      const status =
-        document.getElementById("autoScriptStatus");
-
-      if (status) {
-        status.textContent =
-          "Повторная генерация сцены " + (index + 1);
-      }
-
-      const options = {
-        model:
-          document.getElementById("aiImageModel")?.value ||
-          "gpt-image-2.6-flare",
-        ratio: { w: 16, h: 9 }
-      };
-
-      if (references.length) {
-        options.input_images = references;
-      }
-
-      const prompt = buildSceneAIPrompt(
-        project,
-        scene,
-        characters
-      );
-
-      const result = await puter.ai.txt2img(
-        prompt,
-        options
-      );
-
-      const src = await compressAIImage(
-        result.src,
-        1280,
-        0.84
-      );
-
-      scene.imageSrc = src;
-      scene.imageModel = options.model;
-      scene.generationError = "";
-      scene.draftGenerated = false;
-
-      db.images.unshift({
-        id: uid(),
-        src: src,
-        prompt: prompt,
-        model: options.model,
-        created: new Date().toISOString(),
-        test: false
-      });
-
-      saveDB();
-      renderStoryboard();
-
-      if (status) {
-        status.textContent =
-          "Сцена " + (index + 1) + " успешно создана.";
-      }
-
-    } catch (error) {
-      scene.generationError =
-        error.message || String(error);
-
-      saveDB();
-      renderStoryboard();
-
-      alert(
-        "Ошибка генерации: " +
-        scene.generationError
-      );
-    }
-  };
-
-  console.log(
-    "AI VIDEO STUDIO PRO v6 storyboard module loaded"
-  );
-
+  if(cur.length)groups.push(cur.join(' '));
+  if(groups.length>1)return groups;
+  const paragraphs=raw.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  if(paragraphs.length>1)return paragraphs;
+  const sentences=raw.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g)||[raw];
+  const n=Math.max(1,Math.min(15,Number(count)||6,sentences.length));
+  const out=Array.from({length:n},()=>[]);
+  sentences.forEach((sentence,i)=>out[Math.min(n-1,Math.floor(i*n/sentences.length))].push(sentence.trim()));
+  return out.map(x=>x.join(' ')).filter(Boolean);
+ }
+ function classify(text,i){const t=text.toLowerCase();
+  if(/рассвет|утро|просып|начинается/.test(t))return 'Начало истории';
+  if(/встреч|знаком|появля/.test(t))return 'Встреча персонажей';
+  if(/опас|угроз|напада|преслед|ловушк/.test(t))return 'Опасность';
+  if(/решил|решает|выбира|понимает/.test(t))return 'Важное решение';
+  if(/битв|сраж|побеж|спас|взрыв/.test(t))return 'Кульминация';
+  if(/домой|возвращ|прощ|конец|финал/.test(t))return 'Финал';
+  return ['Завязка','Развитие сюжета','Новое событие','Поворот истории','Кульминация','Развязка'][i%6];
+ }
+ function sceneCast(text){const t=text.toLocaleLowerCase();return (db.characters||[]).filter(c=>c.name&&t.includes(c.name.toLocaleLowerCase()));}
+ function identity(c){return `${c.name} — ${c.role||'персонаж'}. ВНЕШНОСТЬ (сохранять неизменно): ${c.look||'не указана'}. Характер: ${c.personality||'не указан'}. Во всех кадрах сохранять то же лицо, причёску, телосложение, цвета и одежду.`;}
+ function ratioFor(project){const raw=String(project.ratio||'9:16');if(raw.startsWith('16:9'))return {w:16,h:9};if(raw.startsWith('1:1'))return {w:1,h:1};return {w:9,h:16};}
+ window.buildSceneAIPrompt=function(project,scene,characters){
+  const cast=(characters||[]).map(identity).join('\n');
+  return `Создай ОДНО полноценное кинематографичное изображение-кадр, не коллаж и не раскадровку.\nПроект: ${project.title||'Без названия'}.\nФормат: ${project.type||'мультфильм'}.\nЕдиный визуальный стиль: ${project.style||'Качественная кинематографичная 3D-анимация'}.\nСОДЕРЖАНИЕ СЦЕНЫ: ${scene.description||''}.\nПЕРСОНАЖИ И ИХ НЕИЗМЕННАЯ ВНЕШНОСТЬ:\n${cast||scene.characterNames||'Следуй описанию персонажей в сцене.'}\nНЕПРЕРЫВНОСТЬ: сохраняй одинаковые лица, причёски, одежду, пропорции и цветовые детали во всех сценах.\nКОМПОЗИЦИЯ: выразительные позы и эмоции, естественная анатомия, детализированное окружение, профессиональный свет, глубина резкости, чистая композиция.\nНе добавляй надписи, субтитры, логотипы или водяные знаки. Один готовый кадр.`;
+ };
+ window.parseScriptIntoScenes=function(){
+  const project=typeof currentProject==='function'?currentProject():null;
+  if(!project){alert('Сначала создай или открой проект.');return;}
+  const input=$('scriptInput');const raw=clean(input&&input.value)||clean(project.story);
+  if(!raw){alert('Вставь полный сценарий в поле выше.');return;}
+  const count=Number($('autoSceneCount')?.value||$('projectSceneCount')?.value||6);
+  const blocks=splitScript(raw,count);if(!blocks.length){alert('Не удалось определить сцены.');return;}
+  const duration=Math.max(2,Number(project.duration)||60);const seconds=Math.max(2,Math.round(duration/blocks.length));
+  project.story=raw;
+  project.scenes=blocks.map((description,i)=>{const cast=sceneCast(description);return {
+   title:classify(description,i),description,characters:cast.map(c=>c.id),characterNames:cast.map(c=>c.name).join(', '),
+   motion:'Естественное движение персонажей, выразительная мимика, плавное движение камеры. Сохранять лицо, причёску, одежду и пропорции персонажей между кадрами.',
+   seconds,imagePrompt:'',imageSrc:'',imageModel:'',draftGenerated:false,generationError:''
+  };});
+  saveDB();if(input)input.value=raw;const status=$('autoScriptStatus');if(status)status.textContent=`Готово: создано сцен — ${blocks.length}. Найдено упоминаний персонажей в сценах — ${project.scenes.filter(x=>x.characters.length).length}. Теперь нажми «Сгенерировать AI-кадры всех сцен».`;
+  if(typeof renderStoryboard==='function')renderStoryboard();
+ };
+ window.retrySceneAI=async function(index){
+  const project=typeof currentProject==='function'?currentProject():null;const scene=project?.scenes?.[index];if(!scene)return;
+  if(!window.puter?.ai?.txt2img){alert('Puter.js не загружен. Проверь интернет и открой страницу настроек для подключения.');return;}
+  const cast=(scene.characters||[]).map(id=>(db.characters||[]).find(c=>c.id===id)).filter(Boolean);
+  const refs=cast.map(c=>c.referenceImage).filter(Boolean).slice(0,3);
+  const model=$('aiImageModel')?.value||'gpt-image-2.6-flare';const opts={model,ratio:ratioFor(project)};if(refs.length)opts.input_images=refs;
+  const status=$('autoScriptStatus');if(status)status.textContent=`Генерация кадра ${index+1}…`;
+  try{
+   const prompt=window.buildSceneAIPrompt(project,scene,cast);const result=await puter.ai.txt2img(prompt,opts);
+   if(!result?.src)throw new Error('Модель не вернула изображение.');
+   const src=await compressAIImage(result.src,1280,.84);scene.imageSrc=src;scene.imageModel=model;scene.imagePrompt=prompt;scene.draftGenerated=false;scene.generationError='';
+   db.images=db.images||[];db.images.unshift({id:uid(),src,prompt,model,created:new Date().toISOString(),test:false});
+   saveDB();if(typeof renderStoryboard==='function')renderStoryboard();if(status)status.textContent=`Кадр сцены ${index+1} создан нейросетью.`;
+  }catch(error){scene.generationError=error?.message||String(error);saveDB();if(typeof renderStoryboard==='function')renderStoryboard();if(status)status.textContent=`Ошибка кадра ${index+1}: ${scene.generationError}`;alert('Не удалось создать кадр: '+scene.generationError+'\nПроверь авторизацию Puter, доступность модели и лимиты аккаунта.');}
+ };
+ console.info('AI VIDEO STUDIO PRO v6.1: исправленный модуль раскадровки загружен');
 })();
 </script>  
 </body>
